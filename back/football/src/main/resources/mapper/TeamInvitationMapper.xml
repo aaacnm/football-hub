@@ -1,0 +1,193 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.pjh.springboot.mapper.TeamInvitationMapper">
+
+    <!-- 结果映射 -->
+    <resultMap id="TeamInvitationResult" type="TeamInvitation">
+        <id column="id" property="id" jdbcType="BIGINT"/>
+        <result column="team_id" property="teamId" jdbcType="BIGINT"/>
+        <result column="captain_user_id" property="captainUserId" jdbcType="BIGINT"/>
+        <result column="invited_user_id" property="invitedUserId" jdbcType="BIGINT"/>
+        <result column="invitation_code" property="invitationCode" jdbcType="VARCHAR"/>
+        <result column="message" property="message" jdbcType="VARCHAR"/>
+        <result column="status" property="status" jdbcType="INTEGER"/>
+        <result column="sent_time" property="sentTime" jdbcType="TIMESTAMP"/>
+        <result column="respond_time" property="respondTime" jdbcType="TIMESTAMP"/>
+        <result column="expire_time" property="expireTime" jdbcType="TIMESTAMP"/>
+        <result column="create_time" property="createTime" jdbcType="TIMESTAMP"/>
+        <!-- 关联字段 -->
+        <result column="captain_nickname" property="captainNickname" jdbcType="VARCHAR"/>
+        <result column="invited_nickname" property="invitedNickname" jdbcType="VARCHAR"/>
+        <result column="team_name" property="teamName" jdbcType="VARCHAR"/>
+    </resultMap>
+
+    <!-- 基础字段 -->
+    <sql id="Base_Column_List">
+        id, team_id, captain_user_id, invited_user_id, invitation_code, message, status,
+        sent_time, respond_time, expire_time, create_time
+    </sql>
+
+    <!-- 包含关联字段的列 -->
+    <sql id="Full_Column_List">
+        ti.id, ti.team_id, ti.captain_user_id, ti.invited_user_id, ti.invitation_code,
+        ti.message, ti.status, ti.sent_time, ti.respond_time, ti.expire_time, ti.create_time,
+        c.nickname as captain_nickname,
+        i.nickname as invited_nickname,
+        t.name as team_name
+    </sql>
+
+    <!-- 查询球队邀请 -->
+    <select id="selectTeamInvitationById" resultMap="TeamInvitationResult">
+        SELECT <include refid="Full_Column_List"/>
+        FROM f_team_invitation ti
+        LEFT JOIN f_sys_user c ON ti.captain_user_id = c.id
+        LEFT JOIN f_sys_user i ON ti.invited_user_id = i.id
+        LEFT JOIN f_team t ON ti.team_id = t.id
+        WHERE ti.id = #{id}
+    </select>
+
+    <!-- 查询球队邀请列表 -->
+    <select id="selectTeamInvitationList" parameterType="TeamInvitation" resultMap="TeamInvitationResult">
+        SELECT <include refid="Full_Column_List"/>
+        FROM f_team_invitation ti
+        LEFT JOIN f_sys_user c ON ti.captain_user_id = c.id
+        LEFT JOIN f_sys_user i ON ti.invited_user_id = i.id
+        LEFT JOIN f_team t ON ti.team_id = t.id
+        <where>
+            <if test="teamId != null">
+                AND ti.team_id = #{teamId}
+            </if>
+            <if test="captainUserId != null">
+                AND ti.captain_user_id = #{captainUserId}
+            </if>
+            <if test="invitedUserId != null">
+                AND ti.invited_user_id = #{invitedUserId}
+            </if>
+            <if test="status != null">
+                AND ti.status = #{status}
+            </if>
+            <if test="invitationCode != null and invitationCode != ''">
+                AND ti.invitation_code = #{invitationCode}
+            </if>
+        </where>
+        ORDER BY ti.create_time DESC
+    </select>
+
+    <!-- 查询用户收到的邀请列表 -->
+    <select id="selectInvitationsByUserId" parameterType="Long" resultMap="TeamInvitationResult">
+        SELECT <include refid="Full_Column_List"/>
+        FROM f_team_invitation ti
+        LEFT JOIN f_sys_user c ON ti.captain_user_id = c.id
+        LEFT JOIN f_sys_user i ON ti.invited_user_id = i.id
+        LEFT JOIN f_team t ON ti.team_id = t.id
+        WHERE ti.invited_user_id = #{userId} AND ti.status = 0
+        AND (ti.expire_time IS NULL OR ti.expire_time > NOW())
+        ORDER BY ti.create_time DESC
+    </select>
+
+    <!-- 查询球队发送的邀请列表 -->
+    <select id="selectInvitationsByTeamId" parameterType="Long" resultMap="TeamInvitationResult">
+        SELECT <include refid="Full_Column_List"/>
+        FROM f_team_invitation ti
+        LEFT JOIN f_sys_user c ON ti.captain_user_id = c.id
+        LEFT JOIN f_sys_user i ON ti.invited_user_id = i.id
+        LEFT JOIN f_team t ON ti.team_id = t.id
+        WHERE ti.team_id = #{teamId}
+        ORDER BY ti.create_time DESC
+    </select>
+
+    <!-- 查询指定邀请码的邀请 -->
+    <select id="selectByInvitationCode" parameterType="String" resultMap="TeamInvitationResult">
+        SELECT <include refid="Full_Column_List"/>
+        FROM f_team_invitation ti
+        LEFT JOIN f_sys_user c ON ti.captain_user_id = c.id
+        LEFT JOIN f_sys_user i ON ti.invited_user_id = i.id
+        LEFT JOIN f_team t ON ti.team_id = t.id
+        WHERE ti.invitation_code = #{invitationCode}
+        AND ti.status = 0
+        AND (ti.expire_time IS NULL OR ti.expire_time > NOW())
+        LIMIT 1
+    </select>
+
+    <!-- 新增球队邀请 -->
+    <insert id="insertTeamInvitation" parameterType="TeamInvitation" useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO f_team_invitation
+        <trim prefix="(" suffix=")" suffixOverrides=",">
+            <if test="teamId != null">team_id,</if>
+            <if test="captainUserId != null">captain_user_id,</if>
+            <if test="invitedUserId != null">invited_user_id,</if>
+            <if test="invitationCode != null">invitation_code,</if>
+            <if test="message != null">message,</if>
+            <if test="expireTime != null">expire_time,</if>
+            create_time, sent_time
+        </trim>
+        <trim prefix="values (" suffix=")" suffixOverrides=",">
+            <if test="teamId != null">#{teamId},</if>
+            <if test="captainUserId != null">#{captainUserId},</if>
+            <if test="invitedUserId != null">#{invitedUserId},</if>
+            <if test="invitationCode != null">#{invitationCode},</if>
+            <if test="message != null">#{message},</if>
+            <if test="expireTime != null">#{expireTime},</if>
+            NOW(), NOW()
+        </trim>
+    </insert>
+
+    <!-- 修改球队邀请 -->
+    <update id="updateTeamInvitation" parameterType="TeamInvitation">
+        UPDATE f_team_invitation
+        <trim prefix="SET" suffixOverrides=",">
+            <if test="status != null">status = #{status},</if>
+            <if test="respondTime != null">respond_time = #{respondTime},</if>
+            <if test="expireTime != null">expire_time = #{expireTime},</if>
+            <if test="message != null">message = #{message},</if>
+        </trim>
+        WHERE id = #{id}
+    </update>
+
+    <!-- 删除球队邀请 -->
+    <delete id="deleteTeamInvitationById" parameterType="Long">
+        DELETE FROM f_team_invitation WHERE id = #{id}
+    </delete>
+
+    <!-- 批量删除球队邀请 -->
+    <delete id="deleteTeamInvitationByIds" parameterType="String">
+        DELETE FROM f_team_invitation WHERE id IN
+        <foreach item="id" collection="array" open="(" separator="," close=")">
+            #{id}
+        </foreach>
+    </delete>
+
+    <!-- 响应邀请 -->
+    <update id="updateInvitationStatus">
+        UPDATE f_team_invitation
+        SET status = #{status},
+            respond_time = #{respondTime}
+        WHERE id = #{id}
+    </update>
+
+    <!-- 将过期的邀请标记为过期 -->
+    <update id="markExpiredInvitations">
+        UPDATE f_team_invitation
+        SET status = 3
+        WHERE status = 0
+        AND expire_time IS NOT NULL
+        AND expire_time &lt; NOW()
+    </update>
+
+    <!-- 检查是否已存在待处理的邀请 -->
+    <select id="countPendingInvitation" resultType="java.lang.Integer">
+        SELECT COUNT(*) FROM f_team_invitation
+        WHERE team_id = #{teamId}
+        AND invited_user_id = #{invitedUserId}
+        AND status = 0
+        AND (expire_time IS NULL OR expire_time > NOW())
+    </select>
+
+    <!-- 删除指定球队和用户的所有邀请 -->
+    <delete id="deleteInvitationsByTeamIdAndUserId">
+        DELETE FROM f_team_invitation
+        WHERE team_id = #{teamId}
+        AND invited_user_id = #{userId}
+    </delete>
+
+</mapper>

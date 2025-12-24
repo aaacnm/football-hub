@@ -1,0 +1,286 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.pjh.springboot.mapper.TeamMembershipMapper">
+
+    <!-- 结果映射 -->
+    <resultMap id="TeamMembershipResult" type="TeamMembership">
+        <id column="id" property="id" jdbcType="BIGINT"/>
+        <result column="team_id" property="teamId" jdbcType="BIGINT"/>
+        <result column="user_id" property="userId" jdbcType="BIGINT"/>
+        <result column="captain_user_id" property="captainUserId" jdbcType="BIGINT"/>
+        <result column="position" property="position" jdbcType="VARCHAR"/>
+        <result column="jersey_number" property="jerseyNumber" jdbcType="INTEGER"/>
+        <result column="status" property="status" jdbcType="INTEGER"/>
+        <result column="role" property="role" jdbcType="INTEGER"/>
+        <result column="apply_time" property="applyTime" jdbcType="TIMESTAMP"/>
+        <result column="process_time" property="processTime" jdbcType="TIMESTAMP"/>
+        <result column="leave_time" property="leaveTime" jdbcType="TIMESTAMP"/>
+        <result column="message" property="message" jdbcType="VARCHAR"/>
+        <result column="create_time" property="createTime" jdbcType="TIMESTAMP"/>
+        <!-- 关联字段 -->
+        <result column="user_nickname" property="userNickname" jdbcType="VARCHAR"/>
+        <result column="username" property="username" jdbcType="VARCHAR"/>
+        <result column="captain_nickname" property="captainNickname" jdbcType="VARCHAR"/>
+        <result column="team_name" property="teamName" jdbcType="VARCHAR"/>
+    </resultMap>
+
+    <!-- 基础字段 -->
+    <sql id="Base_Column_List">
+        id, team_id, user_id, captain_user_id, position, jersey_number, status, role,
+        apply_time, process_time, leave_time, message, create_time
+    </sql>
+
+    <!-- 包含关联字段的列 -->
+    <sql id="Full_Column_List">
+        tm.id, tm.team_id, tm.user_id, tm.captain_user_id, tm.position, tm.jersey_number,
+        tm.status, tm.role, tm.apply_time, tm.process_time, tm.leave_time, tm.message, tm.create_time,
+        u.nickname as user_nickname, u.username,
+        c.nickname as captain_nickname,
+        t.name as team_name
+    </sql>
+
+    <!-- 查询球队成员关系 -->
+    <select id="selectTeamMembershipById" resultMap="TeamMembershipResult">
+        SELECT <include refid="Full_Column_List"/>
+        FROM f_team_membership tm
+        LEFT JOIN f_sys_user u ON tm.user_id = u.id
+        LEFT JOIN f_sys_user c ON tm.captain_user_id = c.id
+        LEFT JOIN f_team t ON tm.team_id = t.id
+        WHERE tm.id = #{id}
+    </select>
+
+    <!-- 查询球队成员关系列表 -->
+    <select id="selectTeamMembershipList" parameterType="TeamMembership" resultMap="TeamMembershipResult">
+        SELECT <include refid="Full_Column_List"/>
+        FROM f_team_membership tm
+        LEFT JOIN f_sys_user u ON tm.user_id = u.id
+        LEFT JOIN f_sys_user c ON tm.captain_user_id = c.id
+        LEFT JOIN f_team t ON tm.team_id = t.id
+        <where>
+            <if test="teamId != null">
+                AND tm.team_id = #{teamId}
+            </if>
+            <if test="userId != null">
+                AND tm.user_id = #{userId}
+            </if>
+            <if test="status != null">
+                AND tm.status = #{status}
+            </if>
+            <if test="role != null">
+                AND tm.role = #{role}
+            </if>
+            <if test="position != null and position != ''">
+                AND tm.position LIKE CONCAT('%', #{position}, '%')
+            </if>
+        </where>
+        ORDER BY tm.create_time DESC
+    </select>
+
+    <!-- 查询指定球队的成员列表 -->
+    <select id="selectMembersByTeamId" parameterType="Long" resultMap="TeamMembershipResult">
+        SELECT <include refid="Full_Column_List"/>
+        FROM f_team_membership tm
+        LEFT JOIN f_sys_user u ON tm.user_id = u.id
+        LEFT JOIN f_sys_user c ON tm.captain_user_id = c.id
+        LEFT JOIN f_team t ON tm.team_id = t.id
+        WHERE tm.team_id = #{teamId} AND tm.status = 1
+        ORDER BY tm.role DESC, tm.apply_time ASC
+    </select>
+
+    <!-- 查询用户加入的球队列表 -->
+    <select id="selectTeamsByUserId" parameterType="Long" resultMap="TeamMembershipResult">
+        SELECT <include refid="Full_Column_List"/>
+        FROM f_team_membership tm
+        LEFT JOIN f_sys_user u ON tm.user_id = u.id
+        LEFT JOIN f_sys_user c ON tm.captain_user_id = c.id
+        LEFT JOIN f_team t ON tm.team_id = t.id
+        WHERE tm.user_id = #{userId} AND tm.status = 1 AND (t.status = 1 OR t.status IS NULL)
+        ORDER BY tm.create_time DESC
+    </select>
+
+    <!-- 查询用户在球队中的关系 -->
+    <select id="selectByTeamIdAndUserId" resultMap="TeamMembershipResult">
+        SELECT <include refid="Full_Column_List"/>
+        FROM f_team_membership tm
+        LEFT JOIN f_sys_user u ON tm.user_id = u.id
+        LEFT JOIN f_sys_user c ON tm.captain_user_id = c.id
+        LEFT JOIN f_team t ON tm.team_id = t.id
+        WHERE tm.team_id = #{teamId} AND tm.user_id = #{userId}
+        ORDER BY tm.create_time DESC
+        LIMIT 1
+    </select>
+
+    <!-- 查询用户在球队中的所有关系记录 -->
+    <select id="selectAllByTeamIdAndUserId" resultMap="TeamMembershipResult">
+        SELECT <include refid="Full_Column_List"/>
+        FROM f_team_membership tm
+        LEFT JOIN f_sys_user u ON tm.user_id = u.id
+        LEFT JOIN f_sys_user c ON tm.captain_user_id = c.id
+        LEFT JOIN f_team t ON tm.team_id = t.id
+        WHERE tm.team_id = #{teamId} AND tm.user_id = #{userId}
+        ORDER BY tm.create_time DESC
+    </select>
+
+    <!-- 新增球队成员关系 -->
+    <insert id="insertTeamMembership" parameterType="TeamMembership" useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO f_team_membership
+        <trim prefix="(" suffix=")" suffixOverrides=",">
+            <if test="teamId != null">team_id,</if>
+            <if test="userId != null">user_id,</if>
+            <if test="captainUserId != null">captain_user_id,</if>
+            <if test="position != null">position,</if>
+            <if test="jerseyNumber != null">jersey_number,</if>
+            <if test="status != null">status,</if>
+            <if test="role != null">role,</if>
+            <if test="message != null">message,</if>
+            create_time
+        </trim>
+        <trim prefix="values (" suffix=")" suffixOverrides=",">
+            <if test="teamId != null">#{teamId},</if>
+            <if test="userId != null">#{userId},</if>
+            <if test="captainUserId != null">#{captainUserId},</if>
+            <if test="position != null">#{position},</if>
+            <if test="jerseyNumber != null">#{jerseyNumber},</if>
+            <if test="status != null">#{status},</if>
+            <if test="role != null">#{role},</if>
+            <if test="message != null">#{message},</if>
+            NOW()
+        </trim>
+    </insert>
+
+    <!-- 修改球队成员关系 -->
+    <update id="updateTeamMembership" parameterType="TeamMembership">
+        UPDATE f_team_membership
+        SET
+            <if test="position != null">position = #{position},</if>
+            <if test="jerseyNumber != null">jersey_number = #{jerseyNumber},</if>
+            <if test="status != null">status = #{status},</if>
+            <if test="role != null">role = #{role},</if>
+            <if test="processTime != null">process_time = #{processTime},</if>
+            <if test="leaveTime != null">leave_time = #{leaveTime},</if>
+            <if test="message != null">message = #{message},</if>
+            id = id
+        WHERE id = #{id}
+    </update>
+
+    <!-- 移除成员（专用更新方法） -->
+    <update id="removeMember" parameterType="TeamMembership">
+        UPDATE f_team_membership
+        SET status = #{status},
+            leave_time = #{leaveTime},
+            message = #{message}
+        WHERE id = #{id}
+    </update>
+
+    <!-- 删除球队成员关系 -->
+    <delete id="deleteTeamMembershipById" parameterType="Long">
+        DELETE FROM f_team_membership WHERE id = #{id}
+    </delete>
+
+    <!-- 批量删除球队成员关系 -->
+    <delete id="deleteTeamMembershipByIds" parameterType="String">
+        DELETE FROM f_team_membership WHERE id IN
+        <foreach item="id" collection="array" open="(" separator="," close=")">
+            #{id}
+        </foreach>
+    </delete>
+
+    <!-- 审核申请 -->
+    <update id="updateApplicationStatus">
+        UPDATE f_team_membership
+        SET status = #{status},
+            captain_user_id = #{captainUserId},
+            role = CASE WHEN #{status} = 1 THEN 1 ELSE role END,
+            process_time = NOW()
+        WHERE id = #{id}
+    </update>
+
+    <!-- 统计球队成员数量 -->
+    <select id="countMembersByTeamId" parameterType="Long" resultType="java.lang.Integer">
+        SELECT COUNT(*) FROM f_team_membership
+        WHERE team_id = #{teamId} AND status = 1
+    </select>
+
+    <!-- 统计用户加入的球队数量 -->
+    <select id="countTeamsByUserId" parameterType="Long" resultType="java.lang.Integer">
+        SELECT COUNT(*) FROM f_team_membership
+        WHERE user_id = #{userId} AND status = 1
+    </select>
+
+    <!-- 检查用户是否是球队队长 -->
+    <select id="isCaptain" resultType="java.lang.Boolean">
+        SELECT COUNT(*) > 0 FROM f_team_membership
+        WHERE team_id = #{teamId} AND user_id = #{userId} AND status = 1 AND role = 3
+    </select>
+
+    <!-- 检查用户是否是球队成员 -->
+    <select id="isMember" resultType="java.lang.Boolean">
+        SELECT COUNT(*) > 0 FROM f_team_membership
+        WHERE team_id = #{teamId} AND user_id = #{userId} AND status = 1
+    </select>
+
+    <select id="selectActiveMembersWithUser" resultType="java.util.Map">
+        SELECT tm.id,
+               tm.user_id as userId,
+               u.username,
+               u.nickname as userNickname,
+               tm.role,
+               tm.status,
+               tm.position,
+               tm.jersey_number as jerseyNumber,
+               tm.apply_time as apply_time
+        FROM f_team_membership tm
+        LEFT JOIN f_sys_user u ON tm.user_id = u.id
+        WHERE tm.team_id = #{teamId} AND tm.status = 1
+        ORDER BY tm.role DESC, tm.apply_time ASC
+    </select>
+
+    <select id="selectPendingApplicationsWithUser" resultType="java.util.Map">
+        SELECT tm.id,
+               tm.user_id as userId,
+               tm.message,
+               tm.position,
+               tm.jersey_number as jerseyNumber,
+               tm.apply_time as apply_time,
+               u.username,
+               u.nickname as userNickname,
+               u.mobile
+        FROM f_team_membership tm
+        LEFT JOIN f_sys_user u ON tm.user_id = u.id
+        WHERE tm.team_id = #{teamId} AND tm.status = 0
+        ORDER BY tm.apply_time ASC
+    </select>
+
+    <update id="updateMembershipStatus">
+        UPDATE f_team_membership
+        SET status = #{status},
+            leave_time = NOW(),
+            message = #{message}
+        WHERE team_id = #{teamId} AND user_id = #{userId} AND status = 1
+    </update>
+
+    <update id="updateMembershipStatusByTeam">
+        UPDATE f_team_membership
+        SET status = #{status},
+            leave_time = NOW(),
+            message = CONCAT(IFNULL(message, ''), #{message})
+        WHERE team_id = #{teamId} AND status IN (0, 1)
+    </update>
+
+    <update id="updateMemberPosition">
+        UPDATE f_team_membership
+        SET position = #{position},
+            jersey_number = #{jerseyNumber}
+        WHERE team_id = #{teamId} AND user_id = #{userId}
+    </update>
+
+    <update id="updatePendingApplication">
+        UPDATE f_team_membership
+        SET message = #{message},
+            position = #{position},
+            jersey_number = #{jerseyNumber},
+            apply_time = NOW()
+        WHERE id = #{id}
+    </update>
+
+</mapper>

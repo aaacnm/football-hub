@@ -1,0 +1,1 @@
+import{a9 as t}from"./index-DS52MZCz.js";function o(){return t({url:"/api/notifications/user",method:"get"})}function n(){return t({url:"/api/notifications/admin",method:"get"})}export{n as a,o as g};

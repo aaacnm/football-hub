@@ -1,0 +1,245 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.pjh.springboot.mapper.RegistrationMapper">
+
+    <!-- 缁撴灉鏄犲皠 -->
+    <resultMap id="BaseResultMap" type="com.pjh.springboot.entity.Registration">
+        <id column="id" property="id" jdbcType="BIGINT"/>
+        <result column="match_id" property="matchId" jdbcType="BIGINT"/>
+        <result column="team_id" property="teamId" jdbcType="BIGINT"/>
+        <result column="status" property="status" jdbcType="INTEGER"/>
+        <result column="apply_time" property="applyTime" jdbcType="TIMESTAMP"/>
+        <result column="audit_time" property="auditTime" jdbcType="TIMESTAMP"/>
+        <result column="auditor_id" property="auditorId" jdbcType="BIGINT"/>
+        <result column="remark" property="remark" jdbcType="VARCHAR"/>
+        <result column="create_time" property="createTime" jdbcType="TIMESTAMP"/>
+        <result column="update_time" property="updateTime" jdbcType="TIMESTAMP"/>
+    </resultMap>
+
+    <resultMap id="DetailResultMap" type="com.pjh.springboot.vo.RegistrationDetailVO">
+        <id column="id" property="id" jdbcType="BIGINT"/>
+        <result column="match_id" property="matchId" jdbcType="BIGINT"/>
+        <result column="match_title" property="matchTitle" jdbcType="VARCHAR"/>
+        <result column="match_time" property="matchTime" jdbcType="TIMESTAMP"/>
+        <result column="match_location" property="matchLocation" jdbcType="VARCHAR"/>
+        <result column="match_status" property="matchStatus" jdbcType="INTEGER"/>
+        <result column="match_max_teams" property="matchMaxTeams" jdbcType="INTEGER"/>
+        <result column="match_current_teams" property="matchCurrentTeams" jdbcType="INTEGER"/>
+        <result column="team_id" property="teamId" jdbcType="BIGINT"/>
+        <result column="team_name" property="teamName" jdbcType="VARCHAR"/>
+        <result column="team_logo" property="teamLogo" jdbcType="VARCHAR"/>
+        <result column="team_description" property="teamDescription" jdbcType="VARCHAR"/>
+        <result column="team_captain_id" property="teamCaptainId" jdbcType="BIGINT"/>
+        <result column="team_captain_name" property="teamCaptainName" jdbcType="VARCHAR"/>
+        <result column="team_captain_mobile" property="teamCaptainMobile" jdbcType="VARCHAR"/>
+        <result column="team_member_count" property="teamMemberCount" jdbcType="INTEGER"/>
+        <result column="status" property="status" jdbcType="INTEGER"/>
+        <result column="apply_time" property="applyTime" jdbcType="TIMESTAMP"/>
+        <result column="audit_time" property="auditTime" jdbcType="TIMESTAMP"/>
+        <result column="auditor_id" property="auditorId" jdbcType="BIGINT"/>
+        <result column="auditor_name" property="auditorName" jdbcType="VARCHAR"/>
+        <result column="remark" property="remark" jdbcType="VARCHAR"/>
+    </resultMap>
+
+    <!-- 鍩虹瀛楁 -->
+    <sql id="Base_Column_List">
+        id, match_id, team_id, status, apply_time, audit_time, auditor_id, remark, create_time, update_time
+    </sql>
+
+    <!-- 鎻掑叆鎶ュ悕 -->
+    <insert id="insert" useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO f_registration (
+            match_id, team_id, status, apply_time, audit_time, auditor_id, remark, create_time, update_time
+        ) VALUES (
+            #{matchId}, #{teamId}, #{status}, #{applyTime}, #{auditTime}, #{auditorId}, #{remark}, #{createTime}, #{updateTime}
+        )
+    </insert>
+
+    <!-- 鏍规嵁ID鏌ヨ鎶ュ悕 -->
+    <select id="findById" resultMap="BaseResultMap">
+        SELECT <include refid="Base_Column_List"/>
+        FROM f_registration
+        WHERE id = #{id}
+    </select>
+
+    <!-- 鏍规嵁姣旇禌ID鏌ヨ鎶ュ悕鍒楄〃 -->
+    <select id="findByMatchId" resultMap="BaseResultMap">
+        SELECT <include refid="Base_Column_List"/>
+        FROM f_registration
+        WHERE match_id = #{matchId}
+        ORDER BY apply_time DESC
+    </select>
+
+    <!-- 鏍规嵁鐞冮槦ID鏌ヨ鎶ュ悕鍒楄〃 -->
+    <select id="findByTeamId" resultMap="BaseResultMap">
+        SELECT <include refid="Base_Column_List"/>
+        FROM f_registration
+        WHERE team_id = #{teamId}
+        ORDER BY apply_time DESC
+    </select>
+
+    <!-- 鏍规嵁姣旇禌ID鍜岀悆闃烮D鏌ヨ鎶ュ悕 -->
+    <select id="findByMatchIdAndTeamId" resultMap="BaseResultMap">
+        SELECT <include refid="Base_Column_List"/>
+        FROM f_registration
+        WHERE match_id = #{matchId}
+          AND team_id = #{teamId}
+          AND (status IS NULL OR status NOT IN (2, 3))
+        LIMIT 1
+    </select>
+
+    <select id="findByMatchIdAndTeamIdAll" resultMap="BaseResultMap">
+        SELECT <include refid="Base_Column_List"/>
+        FROM f_registration
+        WHERE match_id = #{matchId}
+          AND team_id = #{teamId}
+        LIMIT 1
+    </select>
+
+    <!-- 鏍规嵁鐘舵€佹煡璇㈡姤鍚嶅垪琛?-->
+    <select id="findByStatus" resultMap="BaseResultMap">
+        SELECT <include refid="Base_Column_List"/>
+        FROM f_registration
+        WHERE status = #{status}
+        ORDER BY apply_time DESC
+    </select>
+
+    <!-- 鏇存柊鎶ュ悕 -->
+    <update id="update">
+        UPDATE f_registration
+        <set>
+            <if test="status != null">status = #{status},</if>
+            <if test="auditTime != null">audit_time = #{auditTime},</if>
+            <if test="auditorId != null">auditor_id = #{auditorId},</if>
+            <if test="remark != null">remark = #{remark},</if>
+            update_time = #{updateTime}
+        </set>
+        WHERE id = #{id}
+    </update>
+
+    <update id="reopenCanceledRegistration">
+        UPDATE f_registration
+        SET status = 0,
+            apply_time = #{applyTime},
+            audit_time = NULL,
+            auditor_id = NULL,
+            remark = NULL,
+            update_time = #{updateTime}
+        WHERE id = #{id} AND status IN (2, 3)
+    </update>
+
+    <update id="updateStatusByTeamId">
+        UPDATE f_registration
+        SET status = #{status},
+            remark = CONCAT(IFNULL(remark, ''), #{remarkSuffix}),
+            update_time = NOW()
+        WHERE team_id = #{teamId} AND status IN (0, 1)
+    </update>
+
+    <select id="findAdminDetails" resultMap="DetailResultMap">
+        SELECT r.id,
+               r.match_id,
+               r.team_id,
+               r.status,
+               r.apply_time,
+               r.audit_time,
+               r.auditor_id,
+               r.remark,
+               m.title as match_title,
+               m.match_time,
+               m.location as match_location,
+               m.status as match_status,
+               m.max_teams as match_max_teams,
+               m.current_teams as match_current_teams,
+               t.name as team_name,
+               t.logo as team_logo,
+               t.description as team_description,
+               t.captain_id as team_captain_id,
+               t.current_players as team_member_count,
+               captain.nickname as team_captain_name,
+               captain.mobile as team_captain_mobile,
+               auditor.nickname as auditor_name
+        FROM f_registration r
+        LEFT JOIN f_match m ON r.match_id = m.id
+        LEFT JOIN f_team t ON r.team_id = t.id
+        LEFT JOIN f_sys_user captain ON t.captain_id = captain.id
+        LEFT JOIN f_sys_user auditor ON r.auditor_id = auditor.id
+        <where>
+            <if test="status != null">
+                AND r.status = #{status}
+            </if>
+            <if test="matchTitle != null and matchTitle != ''">
+                AND m.title LIKE CONCAT('%', #{matchTitle}, '%')
+            </if>
+            <if test="teamName != null and teamName != ''">
+                AND t.name LIKE CONCAT('%', #{teamName}, '%')
+            </if>
+            <if test="startTime != null and startTime != ''">
+                AND r.apply_time &gt;= #{startTime}
+            </if>
+            <if test="endTime != null and endTime != ''">
+                AND r.apply_time &lt;= CONCAT(#{endTime}, ' 23:59:59')
+            </if>
+        </where>
+        ORDER BY r.apply_time DESC
+    </select>
+
+    <select id="findMyDetails" resultMap="DetailResultMap">
+        SELECT r.id,
+               r.match_id,
+               r.team_id,
+               r.status,
+               r.apply_time,
+               r.audit_time,
+               r.auditor_id,
+               r.remark,
+               m.title as match_title,
+               m.match_time,
+               m.location as match_location,
+               m.status as match_status,
+               m.max_teams as match_max_teams,
+               m.current_teams as match_current_teams,
+               t.name as team_name,
+               t.logo as team_logo,
+               t.description as team_description,
+               t.captain_id as team_captain_id,
+               t.current_players as team_member_count,
+               captain.nickname as team_captain_name,
+               captain.mobile as team_captain_mobile,
+               auditor.nickname as auditor_name
+        FROM f_registration r
+        LEFT JOIN f_team_membership tm
+            ON tm.team_id = r.team_id
+           AND tm.user_id = #{userId}
+        LEFT JOIN f_match m ON r.match_id = m.id
+        LEFT JOIN f_team t ON r.team_id = t.id
+        LEFT JOIN f_sys_user captain ON t.captain_id = captain.id
+        LEFT JOIN f_sys_user auditor ON r.auditor_id = auditor.id
+        <where>
+            AND (tm.status = 1 OR t.captain_id = #{userId})
+            <if test="status != null">
+                AND r.status = #{status}
+            </if>
+            <if test="matchTitle != null and matchTitle != ''">
+                AND m.title LIKE CONCAT('%', #{matchTitle}, '%')
+            </if>
+            <if test="startTime != null and startTime != ''">
+                AND r.apply_time &gt;= #{startTime}
+            </if>
+            <if test="endTime != null and endTime != ''">
+                AND r.apply_time &lt;= CONCAT(#{endTime}, ' 23:59:59')
+            </if>
+        </where>
+        ORDER BY r.apply_time DESC
+    </select>
+
+
+    <update id="updateStatusByMatchId">
+        UPDATE f_registration
+        SET status = #{status},
+            remark = CONCAT(IFNULL(remark, ''), #{remarkSuffix}),
+            update_time = NOW()
+        WHERE match_id = #{matchId} AND status IN (0, 1)
+    </update>
+</mapper>
+

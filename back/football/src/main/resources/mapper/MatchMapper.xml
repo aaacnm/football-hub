@@ -1,0 +1,116 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.pjh.springboot.mapper.MatchMapper">
+
+    <!-- 缁撴灉鏄犲皠 -->
+    <resultMap id="BaseResultMap" type="com.pjh.springboot.entity.Match">
+        <id column="id" property="id" jdbcType="BIGINT"/>
+        <result column="title" property="title" jdbcType="VARCHAR"/>
+        <result column="description" property="description" jdbcType="LONGVARCHAR"/>
+        <result column="match_time" property="matchTime" jdbcType="TIMESTAMP"/>
+        <result column="location" property="location" jdbcType="VARCHAR"/>
+        <result column="max_teams" property="maxTeams" jdbcType="INTEGER"/>
+        <result column="current_teams" property="currentTeams" jdbcType="INTEGER"/>
+        <result column="match_type" property="matchType" jdbcType="INTEGER"/>
+        <result column="status" property="status" jdbcType="INTEGER"/>
+        <result column="registration_start_time" property="registrationStartTime" jdbcType="TIMESTAMP"/>
+        <result column="registration_end_time" property="registrationEndTime" jdbcType="TIMESTAMP"/>
+        <result column="organizer_id" property="organizerId" jdbcType="BIGINT"/>
+        <result column="contact_info" property="contactInfo" jdbcType="VARCHAR"/>
+        <result column="prize_info" property="prizeInfo" jdbcType="LONGVARCHAR"/>
+        <result column="create_time" property="createTime" jdbcType="TIMESTAMP"/>
+        <result column="update_time" property="updateTime" jdbcType="TIMESTAMP"/>
+    </resultMap>
+
+    <!-- 鍩虹瀛楁 -->
+    <sql id="Base_Column_List">
+        id, title, description, match_time, location, max_teams, current_teams, match_type, status,
+        registration_start_time, registration_end_time, organizer_id, contact_info, prize_info,
+        create_time, update_time
+    </sql>
+
+    <!-- 鎻掑叆姣旇禌 -->
+    <insert id="insert" useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO f_match (
+            title, description, match_time, location, max_teams, current_teams, match_type, status,
+            registration_start_time, registration_end_time, organizer_id, contact_info, prize_info,
+            create_time, update_time
+        ) VALUES (
+            #{title}, #{description}, #{matchTime}, #{location}, #{maxTeams}, #{currentTeams}, #{matchType}, #{status},
+            #{registrationStartTime}, #{registrationEndTime}, #{organizerId}, #{contactInfo}, #{prizeInfo},
+            #{createTime}, #{updateTime}
+        )
+    </insert>
+
+    <!-- 鏍规嵁ID鏌ヨ姣旇禌 -->
+    <select id="findById" resultMap="BaseResultMap">
+        SELECT <include refid="Base_Column_List"/>
+        FROM f_match
+        WHERE id = #{id}
+    </select>
+
+    <!-- 鏌ヨ鎵€鏈夋瘮璧?-->
+    <select id="findAll" resultMap="BaseResultMap">
+        SELECT <include refid="Base_Column_List"/>
+        FROM f_match
+        ORDER BY create_time DESC
+    </select>
+
+    <!-- 鏍规嵁鐘舵€佹煡璇㈡瘮璧?-->
+    <select id="findByStatus" resultMap="BaseResultMap">
+        SELECT <include refid="Base_Column_List"/>
+        FROM f_match
+        WHERE status = #{status}
+        ORDER BY create_time DESC
+    </select>
+
+    <!-- 鏍规嵁缁勭粐鑰匢D鏌ヨ姣旇禌 -->
+    <select id="findByOrganizerId" resultMap="BaseResultMap">
+        SELECT <include refid="Base_Column_List"/>
+        FROM f_match
+        WHERE organizer_id = #{organizerId}
+        ORDER BY create_time DESC
+    </select>
+
+    <!-- 鏇存柊姣旇禌 -->
+    <update id="update">
+        UPDATE f_match
+        <set>
+            <if test="title != null">title = #{title},</if>
+            <if test="description != null">description = #{description},</if>
+            <if test="matchTime != null">match_time = #{matchTime},</if>
+            <if test="location != null">location = #{location},</if>
+            <if test="maxTeams != null">max_teams = #{maxTeams},</if>
+            <if test="currentTeams != null">current_teams = #{currentTeams},</if>
+            <if test="matchType != null">match_type = #{matchType},</if>
+            <if test="status != null">status = #{status},</if>
+            <if test="registrationStartTime != null">registration_start_time = #{registrationStartTime},</if>
+            <if test="registrationEndTime != null">registration_end_time = #{registrationEndTime},</if>
+            <if test="organizerId != null">organizer_id = #{organizerId},</if>
+            <if test="contactInfo != null">contact_info = #{contactInfo},</if>
+            <if test="prizeInfo != null">prize_info = #{prizeInfo},</if>
+            update_time = #{updateTime}
+        </set>
+        WHERE id = #{id}
+    </update>
+
+    <!-- 鍒犻櫎姣旇禌 -->
+    <delete id="deleteById">
+        DELETE FROM f_match
+        WHERE id = #{id}
+    </delete>
+
+
+    <update id="incrementCurrentTeamsIfAvailable">
+        UPDATE f_match
+        SET current_teams = current_teams + 1
+        WHERE id = #{matchId}
+          AND (max_teams IS NULL OR current_teams &lt; max_teams)
+    </update>
+
+    <update id="decrementCurrentTeams">
+        UPDATE f_match
+        SET current_teams = CASE WHEN current_teams > 0 THEN current_teams - 1 ELSE 0 END
+        WHERE id = #{matchId}
+    </update>
+</mapper>

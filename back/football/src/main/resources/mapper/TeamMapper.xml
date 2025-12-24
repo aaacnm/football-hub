@@ -1,0 +1,340 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.pjh.springboot.mapper.TeamMapper">
+
+    <!-- 结果映射 -->
+    <resultMap id="TeamResult" type="Team">
+        <id column="id" property="id" jdbcType="BIGINT"/>
+        <result column="name" property="name" jdbcType="VARCHAR"/>
+        <result column="logo" property="logo" jdbcType="VARCHAR"/>
+        <result column="description" property="description" jdbcType="VARCHAR"/>
+        <result column="captain_id" property="captainId" jdbcType="BIGINT"/>
+        <result column="status" property="status" jdbcType="INTEGER"/>
+        <result column="max_players" property="maxPlayers" jdbcType="INTEGER"/>
+        <result column="current_players" property="currentPlayers" jdbcType="INTEGER"/>
+        <result column="captain_count" property="captainCount" jdbcType="INTEGER"/>
+        <result column="vice_captain_count" property="viceCaptainCount" jdbcType="INTEGER"/>
+        <result column="join_method" property="joinMethod" jdbcType="INTEGER"/>
+        <result column="review_status" property="reviewStatus" jdbcType="INTEGER"/>
+        <result column="review_time" property="reviewTime" jdbcType="TIMESTAMP"/>
+        <result column="reviewer_id" property="reviewerId" jdbcType="BIGINT"/>
+        <result column="review_message" property="reviewMessage" jdbcType="VARCHAR"/>
+        <result column="apply_reason" property="applyReason" jdbcType="VARCHAR"/>
+        <result column="create_time" property="createTime" jdbcType="TIMESTAMP"/>
+        <result column="update_time" property="updateTime" jdbcType="TIMESTAMP"/>
+        <!-- 关联字段 -->
+        <result column="captain_nickname" property="captainNickname" jdbcType="VARCHAR"/>
+        <result column="reviewer_nickname" property="reviewerNickname" jdbcType="VARCHAR"/>
+        <result column="member_count" property="memberCount" jdbcType="INTEGER"/>
+    </resultMap>
+
+    <!-- 基础字段 -->
+    <sql id="Base_Column_List">
+        id, name, logo, description, captain_id, status, max_players, current_players,
+        captain_count, vice_captain_count, join_method, review_status, review_time,
+        reviewer_id, review_message, apply_reason, create_time, update_time
+    </sql>
+
+    <!-- 包含关联字段的列 -->
+    <sql id="Full_Column_List">
+        t.id, t.name, t.logo, t.description, t.captain_id, t.status, t.max_players, t.current_players,
+        t.captain_count, t.vice_captain_count, t.join_method, t.review_status, t.review_time,
+        t.reviewer_id, t.review_message, t.apply_reason, t.create_time, t.update_time,
+        u.nickname as captain_nickname,
+        r.nickname as reviewer_nickname,
+        (
+            (SELECT COUNT(*) FROM f_team_membership tm WHERE tm.team_id = t.id AND tm.status = 1)
+            + CASE
+                WHEN EXISTS (
+                    SELECT 1 FROM f_team_membership tm2
+                    WHERE tm2.team_id = t.id
+                      AND tm2.user_id = t.captain_id
+                      AND tm2.status = 1
+                ) THEN 0 ELSE 1 END
+        ) as member_count
+    </sql>
+
+    <!-- 查询球队 -->
+    <select id="selectTeamById" resultMap="TeamResult">
+        SELECT <include refid="Full_Column_List"/>
+        FROM f_team t
+        LEFT JOIN f_sys_user u ON t.captain_id = u.id
+        LEFT JOIN f_sys_user r ON t.reviewer_id = r.id
+        WHERE t.id = #{id}
+    </select>
+
+    <!-- 查询球队列表 -->
+    <select id="selectTeamList" parameterType="Team" resultMap="TeamResult">
+        SELECT <include refid="Full_Column_List"/>
+        FROM f_team t
+        LEFT JOIN f_sys_user u ON t.captain_id = u.id
+        LEFT JOIN f_sys_user r ON t.reviewer_id = r.id
+        <where>
+            <if test="name != null and name != ''">
+                AND t.name LIKE CONCAT('%', #{name}, '%')
+            </if>
+            <if test="status != null">
+                AND t.status = #{status}
+            </if>
+            <if test="reviewStatus != null">
+                AND t.review_status = #{reviewStatus}
+            </if>
+            <if test="captainId != null">
+                AND t.captain_id = #{captainId}
+            </if>
+            <if test="joinMethod != null">
+                AND t.join_method = #{joinMethod}
+            </if>
+        </where>
+        ORDER BY t.create_time DESC
+    </select>
+
+    <!-- 查询用户创建的球队列表 -->
+    <select id="selectTeamsByCaptainId" resultMap="TeamResult">
+        SELECT <include refid="Full_Column_List"/>
+        FROM f_team t
+        LEFT JOIN f_sys_user u ON t.captain_id = u.id
+        WHERE t.captain_id = #{captainId}
+        ORDER BY t.create_time DESC
+    </select>
+
+    <!-- 新增球队 -->
+    <insert id="insertTeam" parameterType="Team" useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO f_team
+        <trim prefix="(" suffix=")" suffixOverrides=",">
+            <if test="name != null and name != ''">name,</if>
+            <if test="logo != null">logo,</if>
+            <if test="description != null">description,</if>
+            <if test="captainId != null">captain_id,</if>
+            <if test="status != null">status,</if>
+            <if test="maxPlayers != null">max_players,</if>
+            <if test="currentPlayers != null">current_players,</if>
+            <if test="captainCount != null">captain_count,</if>
+            <if test="viceCaptainCount != null">vice_captain_count,</if>
+            <if test="joinMethod != null">join_method,</if>
+            create_time
+        </trim>
+        <trim prefix="values (" suffix=")" suffixOverrides=",">
+            <if test="name != null and name != ''">#{name},</if>
+            <if test="logo != null">#{logo},</if>
+            <if test="description != null">#{description},</if>
+            <if test="captainId != null">#{captainId},</if>
+            <if test="status != null">#{status},</if>
+            <if test="maxPlayers != null">#{maxPlayers},</if>
+            <if test="currentPlayers != null">#{currentPlayers},</if>
+            <if test="captainCount != null">#{captainCount},</if>
+            <if test="viceCaptainCount != null">#{viceCaptainCount},</if>
+            <if test="joinMethod != null">#{joinMethod},</if>
+            NOW()
+        </trim>
+    </insert>
+
+    <!-- 修改球队 -->
+    <update id="updateTeam" parameterType="Team">
+        UPDATE f_team
+        <trim prefix="SET" suffixOverrides=",">
+            <if test="name != null and name != ''">name = #{name},</if>
+            <if test="logo != null">logo = #{logo},</if>
+            <if test="description != null">description = #{description},</if>
+            <if test="captainId != null">captain_id = #{captainId},</if>
+            <if test="status != null">status = #{status},</if>
+            <if test="maxPlayers != null">max_players = #{maxPlayers},</if>
+            <if test="currentPlayers != null">current_players = #{currentPlayers},</if>
+            <if test="captainCount != null">captain_count = #{captainCount},</if>
+            <if test="viceCaptainCount != null">vice_captain_count = #{viceCaptainCount},</if>
+            <if test="joinMethod != null">join_method = #{joinMethod},</if>
+            update_time = NOW()
+        </trim>
+        WHERE id = #{id}
+    </update>
+
+    <!-- 删除球队 -->
+    <delete id="deleteTeamById" parameterType="Long">
+        DELETE FROM f_team WHERE id = #{id}
+    </delete>
+
+    <!-- 批量删除球队 -->
+    <delete id="deleteTeamByIds" parameterType="String">
+        DELETE FROM f_team WHERE id IN
+        <foreach item="id" collection="array" open="(" separator="," close=")">
+            #{id}
+        </foreach>
+    </delete>
+
+    <!-- 统计球队数量 -->
+    <select id="countTeam" resultType="java.lang.Integer">
+        SELECT COUNT(*) FROM f_team
+        <where>
+            <if test="name != null and name != ''">
+                AND name LIKE CONCAT('%', #{name}, '%')
+            </if>
+            <if test="status != null">
+                AND status = #{status}
+            </if>
+            <if test="captainId != null">
+                AND captain_id = #{captainId}
+            </if>
+        </where>
+    </select>
+
+    <!-- 检查球队名称是否存在 -->
+    <select id="checkTeamNameUnique" resultType="java.lang.Integer">
+        SELECT COUNT(*) FROM f_team
+        WHERE name = #{name}
+        <if test="excludeId != null">
+            AND id != #{excludeId}
+        </if>
+    </select>
+
+    <select id="selectApprovedTeams" resultType="java.util.Map">
+        SELECT t.id, t.name, t.description, t.captain_id, t.status,
+               t.max_players, t.current_players, t.create_time,
+               u.username as captain_name, u.nickname as captain_nickname,
+               COALESCE(member_count.member_num, 0)
+               + CASE
+                    WHEN EXISTS (
+                        SELECT 1 FROM f_team_membership tm2
+                        WHERE tm2.team_id = t.id
+                          AND tm2.user_id = t.captain_id
+                          AND tm2.status = 1
+                    ) THEN 0 ELSE 1 END as member_count
+        FROM f_team t
+        LEFT JOIN f_sys_user u ON t.captain_id = u.id
+        LEFT JOIN (
+            SELECT team_id, COUNT(*) as member_num
+            FROM f_team_membership
+            WHERE status = 1
+            GROUP BY team_id
+        ) member_count ON t.id = member_count.team_id
+        WHERE t.vice_captain_count = 1 AND t.status = 1
+        ORDER BY t.create_time DESC
+    </select>
+
+    <select id="selectTeamsCreatedByUser" resultType="java.util.Map">
+        SELECT t.id, t.name, t.description, t.captain_id, t.status,
+               t.max_players, t.create_time, u.nickname as captain_nickname,
+               COALESCE(member_count.member_num, 0)
+               + CASE
+                    WHEN EXISTS (
+                        SELECT 1 FROM f_team_membership tm2
+                        WHERE tm2.team_id = t.id
+                          AND tm2.user_id = t.captain_id
+                          AND tm2.status = 1
+                    ) THEN 0 ELSE 1 END as member_count,
+               3 as user_role
+        FROM f_team t
+        LEFT JOIN f_sys_user u ON t.captain_id = u.id
+        LEFT JOIN (
+            SELECT team_id, COUNT(*) as member_num
+            FROM f_team_membership
+            WHERE status = 1
+            GROUP BY team_id
+        ) member_count ON t.id = member_count.team_id
+        WHERE t.captain_id = #{captainId} AND t.status = 1
+    </select>
+
+    <select id="selectTeamsJoinedByUser" resultType="java.util.Map">
+        SELECT t.id, t.name, t.description, t.captain_id, t.status,
+               t.max_players, t.create_time, u.nickname as captain_nickname,
+               COALESCE(member_count.member_num, 0)
+               + CASE
+                    WHEN EXISTS (
+                        SELECT 1 FROM f_team_membership tm2
+                        WHERE tm2.team_id = t.id
+                          AND tm2.user_id = t.captain_id
+                          AND tm2.status = 1
+                    ) THEN 0 ELSE 1 END as member_count,
+               tm.role as user_role
+        FROM f_team t
+        LEFT JOIN f_sys_user u ON t.captain_id = u.id
+        INNER JOIN f_team_membership tm ON t.id = tm.team_id
+        LEFT JOIN (
+            SELECT team_id, COUNT(*) as member_num
+            FROM f_team_membership
+            WHERE status = 1
+            GROUP BY team_id
+        ) member_count ON t.id = member_count.team_id
+        WHERE tm.user_id = #{userId} AND tm.status = 1 AND t.status = 1 AND t.captain_id != #{captainId}
+    </select>
+
+    <select id="selectTeamDetailById" resultType="java.util.Map">
+        SELECT t.*, u.nickname as captain_nickname, u.username as captain_name,
+               COALESCE(member_count.member_num, 0)
+               + CASE
+                    WHEN EXISTS (
+                        SELECT 1 FROM f_team_membership tm2
+                        WHERE tm2.team_id = t.id
+                          AND tm2.user_id = t.captain_id
+                          AND tm2.status = 1
+                    ) THEN 0 ELSE 1 END as member_count
+        FROM f_team t
+        LEFT JOIN f_sys_user u ON t.captain_id = u.id
+        LEFT JOIN (
+            SELECT team_id, COUNT(*) as member_num
+            FROM f_team_membership
+            WHERE status = 1
+            GROUP BY team_id
+        ) member_count ON t.id = member_count.team_id
+        WHERE t.id = #{teamId} AND t.vice_captain_count = 1 AND t.status = 1
+    </select>
+
+    <select id="selectTeamBasicById" resultType="java.util.Map">
+        SELECT id, name, captain_id, status, vice_captain_count, create_time
+        FROM f_team
+        WHERE id = #{teamId}
+    </select>
+
+    <update id="updateTeamReview">
+        UPDATE f_team
+        SET status = #{status},
+            review_status = #{reviewStatus},
+            reviewer_id = #{reviewerId},
+            review_message = #{reviewMessage},
+            review_time = NOW(),
+            vice_captain_count = #{viceCaptainCount},
+            update_time = NOW()
+        WHERE id = #{teamId}
+    </update>
+
+    <update id="updateTeamStatus">
+        UPDATE f_team
+        SET status = #{status},
+            current_players = CASE WHEN #{status} = 0 THEN 0 ELSE current_players END,
+            update_time = NOW()
+        WHERE id = #{teamId}
+    </update>
+
+    <update id="updateTeamBasic">
+        UPDATE f_team
+        SET name = #{name},
+            description = #{description},
+            update_time = NOW()
+        WHERE id = #{teamId}
+    </update>
+
+    <update id="incrementCurrentPlayers">
+        UPDATE f_team
+        SET current_players = current_players + 1
+        WHERE id = #{teamId}
+    </update>
+
+    <update id="decrementCurrentPlayers">
+        UPDATE f_team
+        SET current_players = CASE WHEN current_players > 0 THEN current_players - 1 ELSE 0 END
+        WHERE id = #{teamId}
+    </update>
+
+    <select id="selectPendingTeamApplications" resultType="java.util.Map">
+        SELECT t.id, t.name, t.description, t.logo, t.max_players, t.join_method,
+               t.review_status, t.review_time, t.review_message, t.apply_reason,
+               t.create_time, u.nickname as captainNickname, u.username as captain_username, u.mobile as captain_mobile,
+               r.nickname as reviewerNickname
+        FROM f_team t
+        LEFT JOIN f_sys_user u ON t.captain_id = u.id
+        LEFT JOIN f_sys_user r ON t.reviewer_id = r.id
+        WHERE t.status = 0 AND t.vice_captain_count = 0
+        ORDER BY t.create_time ASC
+    </select>
+
+  
+</mapper>

@@ -1,0 +1,54 @@
+server:
+  port: 8080
+
+spring:
+  application:
+    name: SpringBoot
+
+  web:
+    resources:
+      static-locations: classpath:/img/, file:${app.upload.base-dir}/
+
+  servlet:
+    multipart:
+      max-file-size: 100MB
+      max-request-size: 10000MB
+
+  datasource:
+
+    driver-class-name: com.mysql.cj.jdbc.Driver
+    name: defaultDataSource
+    url: jdbc:mysql://106.53.194.250:43306/202301020324?serverTimezone=UTC
+    username: 202301020324
+    password: "@hnucm1254"
+
+  jackson:
+    date-format: yyyy-MM-dd HH:mm:ss
+    time-zone: GMT+8
+    serialization:
+      write-dates-as-timestamps: false
+    deserialization:
+      fail-on-unknown-properties: false
+
+mybatis:
+  mapper-locations: classpath:mapper/*.xml
+  type-aliases-package: com.pjh.springboot.entity
+  configuration:
+    map-underscore-to-camel-case: true
+    log-impl: org.apache.ibatis.logging.stdout.StdOutImpl
+
+jwt:
+  secret: ${JWT_SECRET:change-me}
+  expiration: ${JWT_EXPIRATION:86400000}
+
+app:
+  cors:
+    allowed-origins: ${CORS_ALLOWED_ORIGINS:http://localhost:3000}
+  upload:
+    base-dir: ${UPLOAD_DIR:${user.dir}/uploads}
+    public-path: /img
+
+logging:
+  level:
+    com.pjh.springboot: debug
+    org.springframework.security: debug

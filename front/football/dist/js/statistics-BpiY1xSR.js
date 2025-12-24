@@ -1,0 +1,1 @@
+import{a9 as t}from"./index-DS52MZCz.js";function r(){return t({url:"/api/statistics/admin-dashboard",method:"get"})}function s(){return t({url:"/api/statistics/player-dashboard",method:"get"})}export{r as a,s as g};

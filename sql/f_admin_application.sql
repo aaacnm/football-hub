@@ -11,11 +11,39 @@
  Target Server Version : 80025 (8.0.25)
  File Encoding         : 65001
 
- Date: 22/12/2025 21:13:53
+ Date: 24/12/2025 15:27:00
 */
 
 SET NAMES utf8mb4;
 SET FOREIGN_KEY_CHECKS = 0;
+
+-- ----------------------------
+-- Table structure for f_admin_application
+-- ----------------------------
+DROP TABLE IF EXISTS `f_admin_application`;
+CREATE TABLE `f_admin_application`  (
+  `id` bigint NOT NULL AUTO_INCREMENT,
+  `user_id` bigint NOT NULL,
+  `reason` varchar(50) CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci NOT NULL,
+  `description` text CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci NULL,
+  `experience` text CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci NULL,
+  `contact_info` varchar(100) CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci NULL DEFAULT NULL,
+  `expected_permissions` varchar(255) CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci NULL DEFAULT NULL,
+  `status` tinyint NULL DEFAULT 0,
+  `auditor_id` bigint NULL DEFAULT NULL,
+  `apply_time` datetime NULL DEFAULT CURRENT_TIMESTAMP,
+  `audit_time` datetime NULL DEFAULT NULL,
+  `remark` varchar(500) CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci NULL DEFAULT NULL,
+  `create_time` datetime NULL DEFAULT CURRENT_TIMESTAMP,
+  `update_time` datetime NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  PRIMARY KEY (`id`) USING BTREE,
+  INDEX `idx_admin_app_user`(`user_id` ASC) USING BTREE,
+  INDEX `idx_admin_app_status`(`status` ASC) USING BTREE,
+  INDEX `idx_admin_app_apply_time`(`apply_time` ASC) USING BTREE,
+  INDEX `fk_admin_app_auditor`(`auditor_id` ASC) USING BTREE,
+  CONSTRAINT `fk_admin_app_auditor` FOREIGN KEY (`auditor_id`) REFERENCES `f_sys_user` (`id`) ON DELETE RESTRICT ON UPDATE RESTRICT,
+  CONSTRAINT `fk_admin_app_user` FOREIGN KEY (`user_id`) REFERENCES `f_sys_user` (`id`) ON DELETE RESTRICT ON UPDATE RESTRICT
+) ENGINE = InnoDB AUTO_INCREMENT = 3 CHARACTER SET = utf8mb4 COLLATE = utf8mb4_0900_ai_ci ROW_FORMAT = Dynamic;
 
 -- ----------------------------
 -- Table structure for f_match
@@ -46,69 +74,6 @@ CREATE TABLE `f_match`  (
 ) ENGINE = InnoDB AUTO_INCREMENT = 6 CHARACTER SET = utf8mb4 COLLATE = utf8mb4_0900_ai_ci COMMENT = '比赛表' ROW_FORMAT = Dynamic;
 
 -- ----------------------------
--- Table structure for f_match_result
--- ----------------------------
-DROP TABLE IF EXISTS `f_match_result`;
-CREATE TABLE `f_match_result`  (
-  `id` bigint NOT NULL AUTO_INCREMENT COMMENT '结果ID',
-  `match_id` bigint NOT NULL COMMENT '比赛ID',
-  `team1_id` bigint NOT NULL COMMENT '队伍1ID',
-  `team2_id` bigint NOT NULL COMMENT '队伍2ID',
-  `team1_score` int NULL DEFAULT 0 COMMENT '队伍1得分',
-  `team2_score` int NULL DEFAULT 0 COMMENT '队伍2得分',
-  `winner_id` bigint NULL DEFAULT NULL COMMENT '获胜队伍ID',
-  `match_stage` varchar(50) CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci NULL DEFAULT NULL COMMENT '比赛阶段(小组赛,半决赛,决赛等)',
-  `is_penalty` tinyint NULL DEFAULT 0 COMMENT '是否点球大战(0:否,1:是)',
-  `team1_penalty` int NULL DEFAULT NULL COMMENT '队伍1点球数',
-  `team2_penalty` int NULL DEFAULT NULL COMMENT '队伍2点球数',
-  `match_duration` int NULL DEFAULT NULL COMMENT '比赛时长(分钟)',
-  `referee_id` bigint NULL DEFAULT NULL COMMENT '主裁判ID',
-  `weather` varchar(50) CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci NULL DEFAULT NULL COMMENT '天气情况',
-  `spectators_num` int NULL DEFAULT NULL COMMENT '观众人数',
-  `create_time` datetime NULL DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
-  `update_time` datetime NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '更新时间',
-  PRIMARY KEY (`id`) USING BTREE,
-  INDEX `winner_id`(`winner_id` ASC) USING BTREE,
-  INDEX `referee_id`(`referee_id` ASC) USING BTREE,
-  INDEX `idx_match_id`(`match_id` ASC) USING BTREE,
-  INDEX `idx_team1_id`(`team1_id` ASC) USING BTREE,
-  INDEX `idx_team2_id`(`team2_id` ASC) USING BTREE,
-  CONSTRAINT `f_match_result_ibfk_1` FOREIGN KEY (`match_id`) REFERENCES `f_match` (`id`) ON DELETE RESTRICT ON UPDATE RESTRICT,
-  CONSTRAINT `f_match_result_ibfk_2` FOREIGN KEY (`team1_id`) REFERENCES `f_team` (`id`) ON DELETE RESTRICT ON UPDATE RESTRICT,
-  CONSTRAINT `f_match_result_ibfk_3` FOREIGN KEY (`team2_id`) REFERENCES `f_team` (`id`) ON DELETE RESTRICT ON UPDATE RESTRICT,
-  CONSTRAINT `f_match_result_ibfk_4` FOREIGN KEY (`winner_id`) REFERENCES `f_team` (`id`) ON DELETE RESTRICT ON UPDATE RESTRICT,
-  CONSTRAINT `f_match_result_ibfk_5` FOREIGN KEY (`referee_id`) REFERENCES `f_sys_user` (`id`) ON DELETE RESTRICT ON UPDATE RESTRICT
-) ENGINE = InnoDB AUTO_INCREMENT = 1 CHARACTER SET = utf8mb4 COLLATE = utf8mb4_0900_ai_ci COMMENT = '比赛结果表' ROW_FORMAT = Dynamic;
-
--- ----------------------------
--- Table structure for f_match_schedule
--- ----------------------------
-DROP TABLE IF EXISTS `f_match_schedule`;
-CREATE TABLE `f_match_schedule`  (
-  `id` bigint NOT NULL AUTO_INCREMENT COMMENT '赛程ID',
-  `match_id` bigint NOT NULL COMMENT '比赛ID',
-  `round_num` int NOT NULL COMMENT '轮次',
-  `team1_id` bigint NOT NULL COMMENT '主队ID',
-  `team2_id` bigint NOT NULL COMMENT '客队ID',
-  `match_time` datetime NOT NULL COMMENT '比赛时间',
-  `venue` varchar(200) CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci NOT NULL COMMENT '比赛场地',
-  `status` tinyint NULL DEFAULT 0 COMMENT '状态(0:未开始,1:进行中,2:已结束)',
-  `result_id` bigint NULL DEFAULT NULL COMMENT '结果ID',
-  `create_time` datetime NULL DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
-  `update_time` datetime NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '更新时间',
-  PRIMARY KEY (`id`) USING BTREE,
-  INDEX `result_id`(`result_id` ASC) USING BTREE,
-  INDEX `idx_match_id`(`match_id` ASC) USING BTREE,
-  INDEX `idx_team1_id`(`team1_id` ASC) USING BTREE,
-  INDEX `idx_team2_id`(`team2_id` ASC) USING BTREE,
-  INDEX `idx_match_time`(`match_time` ASC) USING BTREE,
-  CONSTRAINT `f_match_schedule_ibfk_1` FOREIGN KEY (`match_id`) REFERENCES `f_match` (`id`) ON DELETE RESTRICT ON UPDATE RESTRICT,
-  CONSTRAINT `f_match_schedule_ibfk_2` FOREIGN KEY (`team1_id`) REFERENCES `f_team` (`id`) ON DELETE RESTRICT ON UPDATE RESTRICT,
-  CONSTRAINT `f_match_schedule_ibfk_3` FOREIGN KEY (`team2_id`) REFERENCES `f_team` (`id`) ON DELETE RESTRICT ON UPDATE RESTRICT,
-  CONSTRAINT `f_match_schedule_ibfk_4` FOREIGN KEY (`result_id`) REFERENCES `f_match_result` (`id`) ON DELETE RESTRICT ON UPDATE RESTRICT
-) ENGINE = InnoDB AUTO_INCREMENT = 1 CHARACTER SET = utf8mb4 COLLATE = utf8mb4_0900_ai_ci COMMENT = '比赛赛程表' ROW_FORMAT = Dynamic;
-
--- ----------------------------
 -- Table structure for f_registration
 -- ----------------------------
 DROP TABLE IF EXISTS `f_registration`;
@@ -132,7 +97,7 @@ CREATE TABLE `f_registration`  (
   CONSTRAINT `f_registration_ibfk_1` FOREIGN KEY (`match_id`) REFERENCES `f_match` (`id`) ON DELETE RESTRICT ON UPDATE RESTRICT,
   CONSTRAINT `f_registration_ibfk_2` FOREIGN KEY (`team_id`) REFERENCES `f_team` (`id`) ON DELETE RESTRICT ON UPDATE RESTRICT,
   CONSTRAINT `f_registration_ibfk_3` FOREIGN KEY (`auditor_id`) REFERENCES `f_sys_user` (`id`) ON DELETE RESTRICT ON UPDATE RESTRICT
-) ENGINE = InnoDB AUTO_INCREMENT = 1 CHARACTER SET = utf8mb4 COLLATE = utf8mb4_0900_ai_ci COMMENT = '报名表' ROW_FORMAT = Dynamic;
+) ENGINE = InnoDB AUTO_INCREMENT = 17 CHARACTER SET = utf8mb4 COLLATE = utf8mb4_0900_ai_ci COMMENT = '报名表' ROW_FORMAT = Dynamic;
 
 -- ----------------------------
 -- Table structure for f_sys_user
@@ -153,7 +118,7 @@ CREATE TABLE `f_sys_user`  (
   UNIQUE INDEX `username`(`username` ASC) USING BTREE,
   INDEX `idx_username`(`username` ASC) USING BTREE,
   INDEX `idx_mobile`(`mobile` ASC) USING BTREE
-) ENGINE = InnoDB AUTO_INCREMENT = 9 CHARACTER SET = utf8mb4 COLLATE = utf8mb4_0900_ai_ci COMMENT = '用户表' ROW_FORMAT = Dynamic;
+) ENGINE = InnoDB AUTO_INCREMENT = 10 CHARACTER SET = utf8mb4 COLLATE = utf8mb4_0900_ai_ci COMMENT = '用户表' ROW_FORMAT = Dynamic;
 
 -- ----------------------------
 -- Table structure for f_team
@@ -182,7 +147,7 @@ CREATE TABLE `f_team`  (
   INDEX `idx_captain_id`(`captain_id` ASC) USING BTREE,
   INDEX `idx_status`(`status` ASC) USING BTREE,
   CONSTRAINT `f_team_ibfk_1` FOREIGN KEY (`captain_id`) REFERENCES `f_sys_user` (`id`) ON DELETE RESTRICT ON UPDATE RESTRICT
-) ENGINE = InnoDB AUTO_INCREMENT = 24 CHARACTER SET = utf8mb4 COLLATE = utf8mb4_0900_ai_ci COMMENT = '球队表' ROW_FORMAT = Dynamic;
+) ENGINE = InnoDB AUTO_INCREMENT = 27 CHARACTER SET = utf8mb4 COLLATE = utf8mb4_0900_ai_ci COMMENT = '球队表' ROW_FORMAT = Dynamic;
 
 -- ----------------------------
 -- Table structure for f_team_application
@@ -238,7 +203,7 @@ CREATE TABLE `f_team_invitation`  (
   CONSTRAINT `fk_ti_captain` FOREIGN KEY (`captain_user_id`) REFERENCES `f_sys_user` (`id`) ON DELETE CASCADE ON UPDATE RESTRICT,
   CONSTRAINT `fk_ti_invited` FOREIGN KEY (`invited_user_id`) REFERENCES `f_sys_user` (`id`) ON DELETE CASCADE ON UPDATE RESTRICT,
   CONSTRAINT `fk_ti_team` FOREIGN KEY (`team_id`) REFERENCES `f_team` (`id`) ON DELETE CASCADE ON UPDATE RESTRICT
-) ENGINE = InnoDB AUTO_INCREMENT = 1 CHARACTER SET = utf8mb4 COLLATE = utf8mb4_0900_ai_ci COMMENT = '球队邀请表' ROW_FORMAT = Dynamic;
+) ENGINE = InnoDB AUTO_INCREMENT = 3 CHARACTER SET = utf8mb4 COLLATE = utf8mb4_0900_ai_ci COMMENT = '球队邀请表' ROW_FORMAT = Dynamic;
 
 -- ----------------------------
 -- Table structure for f_team_membership
@@ -268,6 +233,6 @@ CREATE TABLE `f_team_membership`  (
   CONSTRAINT `fk_tm_captain` FOREIGN KEY (`captain_user_id`) REFERENCES `f_sys_user` (`id`) ON DELETE CASCADE ON UPDATE RESTRICT,
   CONSTRAINT `fk_tm_team` FOREIGN KEY (`team_id`) REFERENCES `f_team` (`id`) ON DELETE CASCADE ON UPDATE RESTRICT,
   CONSTRAINT `fk_tm_user` FOREIGN KEY (`user_id`) REFERENCES `f_sys_user` (`id`) ON DELETE CASCADE ON UPDATE RESTRICT
-) ENGINE = InnoDB AUTO_INCREMENT = 29 CHARACTER SET = utf8mb4 COLLATE = utf8mb4_0900_ai_ci COMMENT = '球队成员关系表' ROW_FORMAT = Dynamic;
+) ENGINE = InnoDB AUTO_INCREMENT = 39 CHARACTER SET = utf8mb4 COLLATE = utf8mb4_0900_ai_ci COMMENT = '球队成员关系表' ROW_FORMAT = Dynamic;
 
 SET FOREIGN_KEY_CHECKS = 1;
